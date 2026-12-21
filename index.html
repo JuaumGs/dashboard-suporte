@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard de Suporte de TI</title>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--borda:#30363d;--texto:#e6edf3;--muted:#8b949e;--azul:#58a6ff;--verde:#3fb950;--amarelo:#d29922;--vermelho:#f85149;--roxo:#bc8cff}
+  *{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  body{background:var(--bg);color:var(--texto);padding:24px;max-width:1100px;margin:auto}
+  header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+  h1{font-size:1.5rem} .sub{color:var(--muted);font-size:.9rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--borda);border-radius:12px;padding:18px}
+  .kpi{font-size:2.2rem;font-weight:700} .rotulo{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.05em}
+  .delta{font-size:.85rem;margin-top:4px} .bom{color:var(--verde)} .ruim{color:var(--vermelho)}
+  .largo{grid-column:span 2} @media(max-width:640px){.largo{grid-column:span 1}}
+  canvas{width:100%;height:220px}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--borda)}
+  th{color:var(--muted);font-weight:600}
+  .selo{padding:2px 9px;border-radius:99px;font-size:.78rem;font-weight:600}
+  .critica{background:#f8514933;color:var(--vermelho)} .alta{background:#d2992233;color:var(--amarelo)}
+  .media{background:#58a6ff33;color:var(--azul)} .baixa{background:#3fb95033;color:var(--verde)}
+  button{background:var(--azul);color:#0d1117;border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}
+  footer{color:var(--muted);font-size:.85rem;margin-top:20px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>🖥️ Dashboard de Suporte de TI</h1><div class="sub">Visão operacional de chamados · dados simulados · atualiza sozinho</div></div>
+  <button onclick="simular()">Simular novo chamado</button>
+</header>
+<section class="grid" id="kpis"></section>
+<section class="grid">
+  <div class="card largo"><div class="rotulo">Chamados por dia (últimos 14 dias)</div><canvas id="grafico"></canvas></div>
+  <div class="card"><div class="rotulo">Por categoria</div><canvas id="categorias"></canvas></div>
+</section>
+<section class="card">
+  <div class="rotulo" style="margin-bottom:8px">Chamados abertos recentes</div>
+  <table><thead><tr><th>#</th><th>Título</th><th>Solicitante</th><th>Categoria</th><th>Prioridade</th><th>Status</th></tr></thead>
+  <tbody id="tabela"></tbody></table>
+</section>
+<footer>Projeto de portfólio de João Victor Guedes de Souza · HTML + CSS + JavaScript puro, sem bibliotecas</footer>
+<script>
+const CATEGORIAS=["Rede","Hardware","Software","Acesso/Senha","Impressora","E-mail"];
+const CORES=["#58a6ff","#3fb950","#bc8cff","#d29922","#f85149","#39c5cf"];
+const TITULOS=["Sem internet no setor","Notebook não liga","Outlook não sincroniza","Senha expirada","Impressora travando papel","Sistema lento ao abrir","VPN desconectando","Monitor sem sinal","Erro ao acessar pasta de rede","Atualização do Windows falhou"];
+const NOMES=["Maria","Carlos","Ana","Pedro","Juliana","Roberto","Fernanda","Lucas"];
+const PRIORIDADES=["baixa","media","alta","critica"];
+let chamados=[], proximoId=1;
+function aleatorio(lista){return lista[Math.floor(Math.random()*lista.length)]}
+function novoChamado(diasAtras=0){
+  return {id:proximoId++,titulo:aleatorio(TITULOS),solicitante:aleatorio(NOMES),
+    categoria:aleatorio(CATEGORIAS),prioridade:aleatorio(PRIORIDADES),
+    status:aleatorio(["aberto","em_andamento","resolvido"]),diasAtras,
+    horasResolucao:Math.round((Math.random()*20+1)*10)/10};
+}
+for(let d=13;d>=0;d--){const n=3+Math.floor(Math.random()*9);for(let i=0;i<n;i++)chamados.push(novoChamado(d));}
+function renderizar(){
+  const abertos=chamados.filter(c=>c.status!=="resolvido");
+  const resolvidos=chamados.filter(c=>c.status==="resolvido");
+  const tempoMedio=(resolvidos.reduce((s,c)=>s+c.horasResolucao,0)/Math.max(resolvidos.length,1)).toFixed(1);
+  const criticos=abertos.filter(c=>c.prioridade==="critica").length;
+  const sla=Math.round(resolvidos.filter(c=>c.horasResolucao<=8).length/Math.max(resolvidos.length,1)*100);
+  document.getElementById("kpis").innerHTML=[
+    ["Chamados abertos",abertos.length,criticos+" críticos","ruim"],
+    ["Resolvidos (14 dias)",resolvidos.length,"ritmo saudável","bom"],
+    ["Tempo médio de resolução",tempoMedio+"h","meta: até 8h",tempoMedio<=8?"bom":"ruim"],
+    ["SLA cumprido",sla+"%","resolvidos em até 8h",sla>=80?"bom":"ruim"],
+  ].map(([r,v,d,classe])=>`<div class="card"><div class="rotulo">${r}</div><div class="kpi">${v}</div><div class="delta ${classe}">${d}</div></div>`).join("");
+  desenharBarras(); desenharRosca();
+  document.getElementById("tabela").innerHTML=abertos.slice(-8).reverse().map(c=>
+    `<tr><td>#${c.id}</td><td>${c.titulo}</td><td>${c.solicitante}</td><td>${c.categoria}</td>
+     <td><span class="selo ${c.prioridade}">${c.prioridade}</span></td><td>${c.status.replace("_"," ")}</td></tr>`).join("");
+}
+function preparar(canvas){const ctx=canvas.getContext("2d");canvas.width=canvas.clientWidth*2;canvas.height=440;ctx.scale(2,2);return ctx}
+function desenharBarras(){
+  const canvas=document.getElementById("grafico"),ctx=preparar(canvas),W=canvas.clientWidth,H=220;
+  const porDia=Array.from({length:14},(_,i)=>chamados.filter(c=>c.diasAtras===13-i).length);
+  const max=Math.max(...porDia),largura=(W-30)/14;
+  porDia.forEach((v,i)=>{const h=(H-40)*v/max;ctx.fillStyle=i===13?"#3fb950":"#58a6ff";
+    ctx.beginPath();ctx.roundRect(15+i*largura+3,H-25-h,largura-6,h,4);ctx.fill();
+    ctx.fillStyle="#8b949e";ctx.font="11px system-ui";ctx.textAlign="center";
+    ctx.fillText(v,15+i*largura+largura/2,H-30-h);ctx.fillText(i===13?"hoje":(13-i)+"d",15+i*largura+largura/2,H-8);});
+}
+function desenharRosca(){
+  const canvas=document.getElementById("categorias"),ctx=preparar(canvas),W=canvas.clientWidth;
+  const contagem=CATEGORIAS.map(cat=>chamados.filter(c=>c.categoria===cat).length);
+  const total=contagem.reduce((a,b)=>a+b,0);let angulo=-Math.PI/2;
+  contagem.forEach((v,i)=>{const fatia=v/total*Math.PI*2;ctx.fillStyle=CORES[i];ctx.beginPath();
+    ctx.arc(W/2-40,105,80,angulo,angulo+fatia);ctx.arc(W/2-40,105,48,angulo+fatia,angulo,true);ctx.fill();angulo+=fatia;});
+  ctx.font="12px system-ui";CATEGORIAS.forEach((cat,i)=>{ctx.fillStyle=CORES[i];
+    ctx.fillRect(W-105,35+i*26,11,11);ctx.fillStyle="#e6edf3";
+    ctx.fillText(`${cat} (${contagem[i]})`,W-88,45+i*26);});
+}
+function simular(){chamados.push(novoChamado(0));renderizar()}
+renderizar();addEventListener("resize",renderizar);
+setInterval(()=>{if(Math.random()<.5)simular()},8000);
+</script>
+</body>
+</html>
