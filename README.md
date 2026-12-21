@@ -13,6 +13,7 @@ Abra o `index.html` no navegador, ou publique com GitHub Pages (Settings → Pag
 - **KPIs que um coordenador de suporte acompanha:** fila aberta, críticos, tempo médio de resolução e % de SLA cumprido
 - **Gráfico de barras** dos últimos 14 dias e **gráfico de rosca** por categoria (rede, hardware, software, acesso, impressora, e-mail)
 - **Simulação ao vivo:** novos chamados entram a cada poucos segundos e o painel recalcula tudo
+- **Filtro por prioridade:** a tabela de chamados abertos pode ser filtrada por crítica, alta, média ou baixa, com mensagem quando não há chamados naquela faixa
 
 ## Contexto
 

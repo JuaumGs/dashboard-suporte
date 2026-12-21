@@ -22,6 +22,11 @@
   .critica{background:#f8514933;color:var(--vermelho)} .alta{background:#d2992233;color:var(--amarelo)}
   .media{background:#58a6ff33;color:var(--azul)} .baixa{background:#3fb95033;color:var(--verde)}
   button{background:var(--azul);color:#0d1117;border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}
+  .cabecalho-tabela{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+  label{color:var(--muted);font-size:.88rem}
+  select{background:var(--bg);color:var(--texto);border:1px solid var(--borda);border-radius:8px;padding:7px 10px;margin-left:6px}
+  button:focus-visible,select:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
+  .vazio{color:var(--muted);text-align:center;padding:18px 6px}
   footer{color:var(--muted);font-size:.85rem;margin-top:20px;text-align:center}
 </style>
 </head>
@@ -36,7 +41,18 @@
   <div class="card"><div class="rotulo">Por categoria</div><canvas id="categorias"></canvas></div>
 </section>
 <section class="card">
-  <div class="rotulo" style="margin-bottom:8px">Chamados abertos recentes</div>
+  <div class="cabecalho-tabela">
+    <div class="rotulo">Chamados abertos recentes</div>
+    <label for="filtro-prioridade">Prioridade
+      <select id="filtro-prioridade">
+        <option value="todas">Todas</option>
+        <option value="critica">Crítica</option>
+        <option value="alta">Alta</option>
+        <option value="media">Média</option>
+        <option value="baixa">Baixa</option>
+      </select>
+    </label>
+  </div>
   <table><thead><tr><th>#</th><th>Título</th><th>Solicitante</th><th>Categoria</th><th>Prioridade</th><th>Status</th></tr></thead>
   <tbody id="tabela"></tbody></table>
 </section>
@@ -69,9 +85,12 @@ function renderizar(){
     ["SLA cumprido",sla+"%","resolvidos em até 8h",sla>=80?"bom":"ruim"],
   ].map(([r,v,d,classe])=>`<div class="card"><div class="rotulo">${r}</div><div class="kpi">${v}</div><div class="delta ${classe}">${d}</div></div>`).join("");
   desenharBarras(); desenharRosca();
-  document.getElementById("tabela").innerHTML=abertos.slice(-8).reverse().map(c=>
+  const filtro=document.getElementById("filtro-prioridade").value;
+  const visiveis=abertos.filter(c=>filtro==="todas"||c.prioridade===filtro).slice(-8).reverse();
+  document.getElementById("tabela").innerHTML=visiveis.length?visiveis.map(c=>
     `<tr><td>#${c.id}</td><td>${c.titulo}</td><td>${c.solicitante}</td><td>${c.categoria}</td>
-     <td><span class="selo ${c.prioridade}">${c.prioridade}</span></td><td>${c.status.replace("_"," ")}</td></tr>`).join("");
+     <td><span class="selo ${c.prioridade}">${c.prioridade}</span></td><td>${c.status.replace("_"," ")}</td></tr>`).join("")
+    :`<tr><td class="vazio" colspan="6">Nenhum chamado aberto com essa prioridade no momento.</td></tr>`;
 }
 function preparar(canvas){const ctx=canvas.getContext("2d");canvas.width=canvas.clientWidth*2;canvas.height=440;ctx.scale(2,2);return ctx}
 function desenharBarras(){
@@ -94,6 +113,7 @@ function desenharRosca(){
     ctx.fillText(`${cat} (${contagem[i]})`,W-88,45+i*26);});
 }
 function simular(){chamados.push(novoChamado(0));renderizar()}
+document.getElementById("filtro-prioridade").addEventListener("change",renderizar);
 renderizar();addEventListener("resize",renderizar);
 setInterval(()=>{if(Math.random()<.5)simular()},8000);
 </script>
