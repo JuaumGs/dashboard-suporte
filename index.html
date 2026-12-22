@@ -2,120 +2,474 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard de Suporte de TI</title>
+<title>Central de Chamados — Suporte de TI</title>
 <style>
   :root{--bg:#0d1117;--card:#161b22;--borda:#30363d;--texto:#e6edf3;--muted:#8b949e;--azul:#58a6ff;--verde:#3fb950;--amarelo:#d29922;--vermelho:#f85149;--roxo:#bc8cff}
   *{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-  body{background:var(--bg);color:var(--texto);padding:24px;max-width:1100px;margin:auto}
-  header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px}
-  h1{font-size:1.5rem} .sub{color:var(--muted);font-size:.9rem}
+  body{background:var(--bg);color:var(--texto);padding:24px;max-width:1150px;margin:auto}
+  header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+  h1{font-size:1.5rem} h2{font-size:1.1rem;margin-bottom:12px} .sub{color:var(--muted);font-size:.9rem}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:16px}
-  .card{background:var(--card);border:1px solid var(--borda);border-radius:12px;padding:18px}
+  .card{background:var(--card);border:1px solid var(--borda);border-radius:12px;padding:18px;margin-bottom:16px}
+  .grid .card{margin-bottom:0}
   .kpi{font-size:2.2rem;font-weight:700} .rotulo{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.05em}
   .delta{font-size:.85rem;margin-top:4px} .bom{color:var(--verde)} .ruim{color:var(--vermelho)}
   .largo{grid-column:span 2} @media(max-width:640px){.largo{grid-column:span 1}}
   canvas{width:100%;height:220px}
   table{width:100%;border-collapse:collapse;font-size:.92rem}
-  th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--borda)}
+  th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--borda);vertical-align:top}
   th{color:var(--muted);font-weight:600}
-  .selo{padding:2px 9px;border-radius:99px;font-size:.78rem;font-weight:600}
+  tbody tr{cursor:pointer} tbody tr:hover{background:#1c2128} tbody tr.selecionado{background:#1f2a3a}
+  .selo{padding:2px 9px;border-radius:99px;font-size:.78rem;font-weight:600;white-space:nowrap}
   .critica{background:#f8514933;color:var(--vermelho)} .alta{background:#d2992233;color:var(--amarelo)}
   .media{background:#58a6ff33;color:var(--azul)} .baixa{background:#3fb95033;color:var(--verde)}
+  .aberto{background:#58a6ff33;color:var(--azul)} .em_andamento{background:#d2992233;color:var(--amarelo)}
+  .aguardando{background:#bc8cff33;color:var(--roxo)} .resolvido{background:#3fb95033;color:var(--verde)}
+  .cancelado{background:#8b949e33;color:var(--muted)}
   button{background:var(--azul);color:#0d1117;border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}
+  button.secundario{background:transparent;color:var(--texto);border:1px solid var(--borda)}
+  button.perigo{background:transparent;color:var(--vermelho);border:1px solid var(--vermelho)}
+  button:disabled{opacity:.5;cursor:not-allowed}
   .cabecalho-tabela{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px}
-  label{color:var(--muted);font-size:.88rem}
-  select{background:var(--bg);color:var(--texto);border:1px solid var(--borda);border-radius:8px;padding:7px 10px;margin-left:6px}
-  button:focus-visible,select:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
+  label{display:block;color:var(--muted);font-size:.88rem;margin-bottom:10px}
+  input,select,textarea{width:100%;background:var(--bg);color:var(--texto);border:1px solid var(--borda);border-radius:8px;padding:9px 10px;margin-top:5px;font-size:.95rem}
+  textarea{min-height:90px;resize:vertical}
+  .filtros label{margin-bottom:0} .filtros select,.filtros input{width:auto;margin-left:6px}
+  button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
   .vazio{color:var(--muted);text-align:center;padding:18px 6px}
+  .oculto{display:none!important}
+  .login-caixa{max-width:460px;margin:40px auto}
+  .demo{border:1px dashed var(--borda);border-radius:10px;padding:12px;margin:14px 0;font-size:.9rem}
+  .demo button{margin:6px 6px 0 0;padding:6px 10px;font-size:.85rem}
+  .erro{color:var(--vermelho);font-size:.9rem;min-height:1.2em;margin:8px 0}
+  .ok{color:var(--verde);font-size:.9rem;min-height:1.2em;margin:8px 0}
+  nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  nav button.ativo{background:var(--verde)}
+  .duas-colunas{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.duas-colunas{grid-template-columns:1fr}}
+  .mensagem{border:1px solid var(--borda);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+  .mensagem .quem{font-size:.82rem;color:var(--muted);margin-bottom:4px}
+  .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   footer{color:var(--muted);font-size:.85rem;margin-top:20px;text-align:center}
+  code{background:#21262d;padding:1px 6px;border-radius:6px}
 </style>
 </head>
 <body>
 <header>
-  <div><h1>🖥️ Dashboard de Suporte de TI</h1><div class="sub">Visão operacional de chamados · dados simulados · atualiza sozinho</div></div>
-  <button onclick="simular()">Simular novo chamado</button>
-</header>
-<section class="grid" id="kpis"></section>
-<section class="grid">
-  <div class="card largo"><div class="rotulo">Chamados por dia (últimos 14 dias)</div><canvas id="grafico"></canvas></div>
-  <div class="card"><div class="rotulo">Por categoria</div><canvas id="categorias"></canvas></div>
-</section>
-<section class="card">
-  <div class="cabecalho-tabela">
-    <div class="rotulo">Chamados abertos recentes</div>
-    <label for="filtro-prioridade">Prioridade
-      <select id="filtro-prioridade">
-        <option value="todas">Todas</option>
-        <option value="critica">Crítica</option>
-        <option value="alta">Alta</option>
-        <option value="media">Média</option>
-        <option value="baixa">Baixa</option>
-      </select>
-    </label>
+  <div><h1>🖥️ Central de Chamados — Suporte de TI</h1>
+  <div class="sub">Login de ADM e de solicitante · chamados reais salvos neste navegador (localStorage)</div></div>
+  <div id="area-usuario" class="oculto">
+    <span id="usuario-logado" class="sub"></span>
+    <button class="secundario" id="btn-sair" type="button">Sair</button>
   </div>
-  <table><thead><tr><th>#</th><th>Título</th><th>Solicitante</th><th>Categoria</th><th>Prioridade</th><th>Status</th></tr></thead>
-  <tbody id="tabela"></tbody></table>
+</header>
+
+<!-- LOGIN / CADASTRO -->
+<section id="tela-login" class="card login-caixa">
+  <h2 id="login-titulo">Entrar</h2>
+  <form id="form-login">
+    <label id="campo-nome" class="oculto">Nome completo
+      <input id="login-nome" autocomplete="name" placeholder="Seu nome"></label>
+    <label>E-mail
+      <input id="login-email" type="email" required autocomplete="username" placeholder="voce@empresa.local"></label>
+    <label>Senha
+      <input id="login-senha" type="password" required autocomplete="current-password" placeholder="Sua senha"></label>
+    <div class="erro" id="login-erro" role="alert"></div>
+    <button type="submit" id="login-enviar" style="width:100%">Entrar</button>
+  </form>
+  <div class="demo">
+    <strong>Contas demo</strong> (clique para preencher):
+    <br>
+    <button type="button" class="secundario" data-demo="admin">ADM — admin@suporte.local / admin123</button>
+    <button type="button" class="secundario" data-demo="maria">Solicitante — maria@empresa.local / maria123</button>
+    <button type="button" class="secundario" data-demo="carlos">Solicitante — carlos@empresa.local / carlos123</button>
+  </div>
+  <p class="sub" id="login-alternar-texto">Ainda não tem conta de solicitante?
+    <button type="button" class="secundario" id="btn-alternar-cadastro">Criar conta</button></p>
+  <p class="sub" style="margin-top:12px">Como é um site estático (GitHub Pages), contas e chamados ficam salvos
+  no <code>localStorage</code> deste navegador — não há servidor. Limpar os dados do site apaga tudo.</p>
 </section>
-<footer>Projeto de portfólio de João Victor Guedes de Souza · HTML + CSS + JavaScript puro, sem bibliotecas</footer>
+
+<!-- APP -->
+<main id="tela-app" class="oculto">
+  <nav>
+    <button type="button" data-aba="dashboard" class="ativo">Dashboard</button>
+    <button type="button" data-aba="novo" id="aba-novo">Novo chamado</button>
+    <button type="button" data-aba="chamados" id="aba-chamados">Chamados</button>
+  </nav>
+
+  <section id="aba-dashboard">
+    <section class="grid" id="kpis"></section>
+    <section class="grid">
+      <div class="card largo"><div class="rotulo">Chamados por dia (últimos 14 dias)</div><canvas id="grafico"></canvas></div>
+      <div class="card"><div class="rotulo">Por categoria</div><canvas id="categorias"></canvas></div>
+    </section>
+  </section>
+
+  <section id="aba-novo" class="card oculto">
+    <h2>Abrir chamado</h2>
+    <form id="form-novo">
+      <label>Título
+        <input id="novo-titulo" required maxlength="90" placeholder="Ex.: Sem internet no setor financeiro"></label>
+      <div class="duas-colunas">
+        <label>Categoria
+          <select id="novo-categoria"></select></label>
+        <label>Prioridade
+          <select id="novo-prioridade">
+            <option value="baixa">Baixa</option>
+            <option value="media" selected>Média</option>
+            <option value="alta">Alta</option>
+            <option value="critica">Crítica</option>
+          </select></label>
+      </div>
+      <label>Descrição do problema
+        <textarea id="novo-descricao" required placeholder="O que aconteceu, desde quando, o que já tentou..."></textarea></label>
+      <div class="ok" id="novo-ok"></div>
+      <button type="submit">Enviar chamado</button>
+    </form>
+  </section>
+
+  <section id="aba-chamados" class="oculto">
+    <section class="card">
+      <div class="cabecalho-tabela">
+        <div class="rotulo" id="titulo-lista">Chamados</div>
+        <div class="filtros">
+          <label>Buscar <input id="filtro-busca" type="search" placeholder="título, solicitante..."></label>
+          <label>Prioridade
+            <select id="filtro-prioridade">
+              <option value="todas">Todas</option><option value="critica">Crítica</option>
+              <option value="alta">Alta</option><option value="media">Média</option><option value="baixa">Baixa</option>
+            </select></label>
+          <label>Status
+            <select id="filtro-status">
+              <option value="todos">Todos</option><option value="aberto">Aberto</option>
+              <option value="em_andamento">Em andamento</option><option value="aguardando">Aguardando solicitante</option>
+              <option value="resolvido">Resolvido</option><option value="cancelado">Cancelado</option>
+            </select></label>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+      <table><thead><tr><th>#</th><th>Título</th><th>Solicitante</th><th>Categoria</th><th>Prioridade</th><th>Status</th><th>Responsável</th><th>Aberto em</th></tr></thead>
+      <tbody id="tabela"></tbody></table>
+      </div>
+      <p class="sub" style="margin-top:8px">Clique num chamado para ver detalhes e responder.</p>
+    </section>
+
+    <section class="card oculto" id="detalhe"></section>
+  </section>
+
+  <div class="acoes" id="acoes-adm">
+    <button type="button" class="perigo oculto" id="btn-resetar">Restaurar dados demo</button>
+  </div>
+</main>
+
+<footer>Projeto de portfólio de João Victor Guedes de Souza · HTML + CSS + JavaScript puro, sem bibliotecas · dados no localStorage do navegador</footer>
+
 <script>
+"use strict";
 const CATEGORIAS=["Rede","Hardware","Software","Acesso/Senha","Impressora","E-mail"];
 const CORES=["#58a6ff","#3fb950","#bc8cff","#d29922","#f85149","#39c5cf"];
-const TITULOS=["Sem internet no setor","Notebook não liga","Outlook não sincroniza","Senha expirada","Impressora travando papel","Sistema lento ao abrir","VPN desconectando","Monitor sem sinal","Erro ao acessar pasta de rede","Atualização do Windows falhou"];
-const NOMES=["Maria","Carlos","Ana","Pedro","Juliana","Roberto","Fernanda","Lucas"];
 const PRIORIDADES=["baixa","media","alta","critica"];
-let chamados=[], proximoId=1;
-function aleatorio(lista){return lista[Math.floor(Math.random()*lista.length)]}
-function novoChamado(diasAtras=0){
-  return {id:proximoId++,titulo:aleatorio(TITULOS),solicitante:aleatorio(NOMES),
-    categoria:aleatorio(CATEGORIAS),prioridade:aleatorio(PRIORIDADES),
-    status:aleatorio(["aberto","em_andamento","resolvido"]),diasAtras,
-    horasResolucao:Math.round((Math.random()*20+1)*10)/10};
+const STATUS=["aberto","em_andamento","aguardando","resolvido","cancelado"];
+const ROTULO_STATUS={aberto:"aberto",em_andamento:"em andamento",aguardando:"aguardando solicitante",resolvido:"resolvido",cancelado:"cancelado"};
+const RESPONSAVEIS=["Não atribuído","João (ADM)","Equipe N1","Equipe N2"];
+const CHAVE_DB="dashboard-suporte-db-v2";
+const CHAVE_SESSAO="dashboard-suporte-sessao-v2";
+const DEMO={
+  admin:{nome:"João (ADM)",email:"admin@suporte.local",senha:"admin123",papel:"adm"},
+  maria:{nome:"Maria Silva",email:"maria@empresa.local",senha:"maria123",papel:"solicitante"},
+  carlos:{nome:"Carlos Souza",email:"carlos@empresa.local",senha:"carlos123",papel:"solicitante"}
+};
+
+/* ---------- utilidades ---------- */
+function escapar(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function agoraISO(){return new Date().toISOString()}
+function formatarData(iso){const d=new Date(iso);return isNaN(d)?"—":d.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
+function diasAtras(iso){const ms=Date.now()-new Date(iso).getTime();return Math.max(0,Math.floor(ms/86400000))}
+
+/* ---------- banco local (localStorage) ---------- */
+function rngSemeado(semente){let s=semente;return()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648}}
+function dadosDemo(){
+  const rnd=rngSemeado(20261222);
+  const titulos=["Sem internet no setor","Notebook não liga","Outlook não sincroniza","Senha expirada","Impressora travando papel","Sistema lento ao abrir","VPN desconectando","Monitor sem sinal","Erro ao acessar pasta de rede","Atualização do Windows falhou"];
+  const solicitantes=[DEMO.maria,DEMO.carlos,
+    {nome:"Ana Pereira",email:"ana@empresa.local"},{nome:"Pedro Lima",email:"pedro@empresa.local"},
+    {nome:"Juliana Costa",email:"juliana@empresa.local"},{nome:"Roberto Alves",email:"roberto@empresa.local"}];
+  const chamados=[];let id=1;
+  for(let d=13;d>=0;d--){
+    const n=3+Math.floor(rnd()*7);
+    for(let i=0;i<n;i++){
+      const sol=solicitantes[Math.floor(rnd()*solicitantes.length)];
+      const criado=new Date(Date.now()-d*86400000-Math.floor(rnd()*8*3600000));
+      const resolvido=d>1?rnd()<0.75:rnd()<0.3;
+      const horas=Math.round((rnd()<0.85?rnd()*7+0.5:rnd()*14+8)*10)/10;
+      chamados.push({id:id++,titulo:titulos[Math.floor(rnd()*titulos.length)],
+        descricao:"Chamado de demonstração gerado para popular o painel.",
+        categoria:CATEGORIAS[Math.floor(rnd()*CATEGORIAS.length)],
+        prioridade:PRIORIDADES[Math.floor(rnd()*PRIORIDADES.length)],
+        status:resolvido?"resolvido":(rnd()<0.5?"aberto":"em_andamento"),
+        solicitanteNome:sol.nome,solicitanteEmail:sol.email,
+        responsavel:RESPONSAVEIS[1+Math.floor(rnd()*3)],
+        criadoEm:criado.toISOString(),
+        resolvidoEm:resolvido?new Date(criado.getTime()+horas*3600000).toISOString():null,
+        horasResolucao:resolvido?horas:null,
+        mensagens:[{autor:sol.nome,papel:"solicitante",texto:"Abri o chamado, aguardo retorno do suporte.",em:criado.toISOString()}]});
+    }
+  }
+  return {usuarios:Object.values(DEMO).map(u=>({...u})),chamados,proximoId:id};
 }
-for(let d=13;d>=0;d--){const n=3+Math.floor(Math.random()*9);for(let i=0;i<n;i++)chamados.push(novoChamado(d));}
+let db=null;
+function carregarDb(){
+  try{const bruto=localStorage.getItem(CHAVE_DB);if(bruto){db=JSON.parse(bruto);if(db&&db.usuarios&&db.chamados)return db;}}catch(e){}
+  db=dadosDemo();salvarDb();return db;
+}
+function salvarDb(){try{localStorage.setItem(CHAVE_DB,JSON.stringify(db))}catch(e){}}
+function usuarioAtual(){
+  try{const email=localStorage.getItem(CHAVE_SESSAO);if(!email)return null;
+    return db.usuarios.find(u=>u.email===email)||null;}catch(e){return null}
+}
+
+/* ---------- regras de negócio ---------- */
+function autenticar(email,senha){
+  const u=db.usuarios.find(x=>x.email===String(email).trim().toLowerCase());
+  if(!u||u.senha!==senha)return null;
+  try{localStorage.setItem(CHAVE_SESSAO,u.email)}catch(e){}
+  return u;
+}
+function cadastrarSolicitante(nome,email,senha){
+  email=String(email).trim().toLowerCase();
+  if(!nome.trim())return{erro:"Informe seu nome."};
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return{erro:"E-mail inválido."};
+  if(String(senha).length<6)return{erro:"A senha precisa de pelo menos 6 caracteres."};
+  if(db.usuarios.some(u=>u.email===email))return{erro:"Já existe conta com esse e-mail. Faça login."};
+  const u={nome:nome.trim(),email,senha,papel:"solicitante"};
+  db.usuarios.push(u);salvarDb();
+  try{localStorage.setItem(CHAVE_SESSAO,u.email)}catch(e){}
+  return{usuario:u};
+}
+function sair(){try{localStorage.removeItem(CHAVE_SESSAO)}catch(e){}}
+function chamadosVisiveis(usuario){
+  if(!usuario)return[];
+  return usuario.papel==="adm"?db.chamados.slice()
+    :db.chamados.filter(c=>c.solicitanteEmail===usuario.email);
+}
+function abrirChamado(usuario,{titulo,categoria,prioridade,descricao}){
+  if(!usuario)throw new Error("Faça login para abrir um chamado.");
+  if(!titulo.trim()||!descricao.trim())throw new Error("Título e descrição são obrigatórios.");
+  if(!CATEGORIAS.includes(categoria))categoria="Software";
+  if(!PRIORIDADES.includes(prioridade))prioridade="media";
+  const c={id:db.proximoId++,titulo:titulo.trim(),descricao:descricao.trim(),categoria,prioridade,
+    status:"aberto",solicitanteNome:usuario.nome,solicitanteEmail:usuario.email,
+    responsavel:"Não atribuído",criadoEm:agoraISO(),resolvidoEm:null,horasResolucao:null,
+    mensagens:[{autor:usuario.nome,papel:usuario.papel,texto:descricao.trim(),em:agoraISO()}]};
+  db.chamados.push(c);salvarDb();return c;
+}
+function responderChamado(usuario,id,texto){
+  const c=db.chamados.find(x=>x.id===id);
+  if(!c)throw new Error("Chamado não encontrado.");
+  if(usuario.papel!=="adm"&&c.solicitanteEmail!==usuario.email)throw new Error("Sem permissão para este chamado.");
+  if(!texto.trim())throw new Error("Escreva uma mensagem.");
+  c.mensagens.push({autor:usuario.nome,papel:usuario.papel,texto:texto.trim(),em:agoraISO()});
+  if(usuario.papel==="adm"&&c.status==="aberto")c.status="em_andamento";
+  if(usuario.papel==="solicitante"&&c.status==="aguardando")c.status="em_andamento";
+  salvarDb();return c;
+}
+function gerenciarChamado(usuario,id,{status,prioridade,responsavel}={}){
+  if(!usuario||usuario.papel!=="adm")throw new Error("Só o ADM gerencia chamados.");
+  const c=db.chamados.find(x=>x.id===id);
+  if(!c)throw new Error("Chamado não encontrado.");
+  if(prioridade&&PRIORIDADES.includes(prioridade))c.prioridade=prioridade;
+  if(responsavel&&RESPONSAVEIS.includes(responsavel))c.responsavel=responsavel;
+  if(status&&STATUS.includes(status)&&status!==c.status){
+    c.status=status;
+    if(status==="resolvido"){
+      c.resolvidoEm=agoraISO();
+      c.horasResolucao=Math.max(0.1,Math.round((Date.now()-new Date(c.criadoEm).getTime())/360000)/10);
+    }else{c.resolvidoEm=null;c.horasResolucao=null;}
+    c.mensagens.push({autor:usuario.nome,papel:"adm",texto:"Status alterado para: "+ROTULO_STATUS[status]+".",em:agoraISO()});
+  }
+  salvarDb();return c;
+}
+function cancelarChamado(usuario,id){
+  const c=db.chamados.find(x=>x.id===id);
+  if(!c)throw new Error("Chamado não encontrado.");
+  if(usuario.papel!=="adm"&&c.solicitanteEmail!==usuario.email)throw new Error("Sem permissão para este chamado.");
+  c.status="cancelado";c.resolvidoEm=null;c.horasResolucao=null;
+  c.mensagens.push({autor:usuario.nome,papel:usuario.papel,texto:"Chamado cancelado.",em:agoraISO()});
+  salvarDb();return c;
+}
+function estatisticas(lista){
+  const abertos=lista.filter(c=>!["resolvido","cancelado"].includes(c.status));
+  const resolvidos=lista.filter(c=>c.status==="resolvido");
+  const tempoMedio=resolvidos.length?resolvidos.reduce((s,c)=>s+(c.horasResolucao||0),0)/resolvidos.length:0;
+  const sla=resolvidos.length?Math.round(resolvidos.filter(c=>(c.horasResolucao||0)<=8).length/resolvidos.length*100):100;
+  return{abertos:abertos.length,criticos:abertos.filter(c=>c.prioridade==="critica").length,
+    resolvidos:resolvidos.length,tempoMedio:Math.round(tempoMedio*10)/10,sla};
+}
+
+/* ---------- interface ---------- */
+let modoCadastro=false, chamadoSelecionado=null;
+const $=id=>document.getElementById(id);
+function mostrarApp(){
+  const u=usuarioAtual();
+  $("tela-login").classList.toggle("oculto",!!u);
+  $("tela-app").classList.toggle("oculto",!u);
+  $("area-usuario").classList.toggle("oculto",!u);
+  if(!u)return;
+  $("usuario-logado").textContent=u.nome+" · "+(u.papel==="adm"?"ADM":"Solicitante")+" · "+u.email;
+  $("aba-chamados").textContent=u.papel==="adm"?"Todos os chamados":"Meus chamados";
+  $("titulo-lista").textContent=u.papel==="adm"?"Todos os chamados":"Meus chamados";
+  $("btn-resetar").classList.toggle("oculto",u.papel!=="adm");
+  renderizar();
+}
+function trocarAba(nome){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("ativo",b.dataset.aba===nome));
+  ["dashboard","novo","chamados"].forEach(a=>$("aba-"+a).classList.toggle("oculto",a!==nome));
+  if(nome==="dashboard")renderizar();
+}
 function renderizar(){
-  const abertos=chamados.filter(c=>c.status!=="resolvido");
-  const resolvidos=chamados.filter(c=>c.status==="resolvido");
-  const tempoMedio=(resolvidos.reduce((s,c)=>s+c.horasResolucao,0)/Math.max(resolvidos.length,1)).toFixed(1);
-  const criticos=abertos.filter(c=>c.prioridade==="critica").length;
-  const sla=Math.round(resolvidos.filter(c=>c.horasResolucao<=8).length/Math.max(resolvidos.length,1)*100);
-  document.getElementById("kpis").innerHTML=[
-    ["Chamados abertos",abertos.length,criticos+" críticos","ruim"],
-    ["Resolvidos (14 dias)",resolvidos.length,"ritmo saudável","bom"],
-    ["Tempo médio de resolução",tempoMedio+"h","meta: até 8h",tempoMedio<=8?"bom":"ruim"],
-    ["SLA cumprido",sla+"%","resolvidos em até 8h",sla>=80?"bom":"ruim"],
+  const u=usuarioAtual();if(!u)return;
+  const lista=chamadosVisiveis(u),st=estatisticas(lista);
+  $("kpis").innerHTML=[
+    ["Chamados abertos",st.abertos,st.criticos+" críticos","ruim"],
+    ["Resolvidos",st.resolvidos,u.papel==="adm"?"fila do suporte":"seus chamados resolvidos","bom"],
+    ["Tempo médio de resolução",st.tempoMedio+"h","meta: até 8h",st.tempoMedio<=8?"bom":"ruim"],
+    ["SLA cumprido",st.sla+"%","resolvidos em até 8h",st.sla>=80?"bom":"ruim"]
   ].map(([r,v,d,classe])=>`<div class="card"><div class="rotulo">${r}</div><div class="kpi">${v}</div><div class="delta ${classe}">${d}</div></div>`).join("");
-  desenharBarras(); desenharRosca();
-  const filtro=document.getElementById("filtro-prioridade").value;
-  const visiveis=abertos.filter(c=>filtro==="todas"||c.prioridade===filtro).slice(-8).reverse();
-  document.getElementById("tabela").innerHTML=visiveis.length?visiveis.map(c=>
-    `<tr><td>#${c.id}</td><td>${c.titulo}</td><td>${c.solicitante}</td><td>${c.categoria}</td>
-     <td><span class="selo ${c.prioridade}">${c.prioridade}</span></td><td>${c.status.replace("_"," ")}</td></tr>`).join("")
-    :`<tr><td class="vazio" colspan="6">Nenhum chamado aberto com essa prioridade no momento.</td></tr>`;
+  desenharBarras(lista);desenharRosca(lista);renderizarTabela(lista);
+  if(chamadoSelecionado!=null)renderizarDetalhe();
+}
+function renderizarTabela(lista){
+  const busca=($("filtro-busca").value||"").toLowerCase();
+  const fp=$("filtro-prioridade").value,fs=$("filtro-status").value;
+  const visiveis=lista.filter(c=>(fp==="todas"||c.prioridade===fp)&&(fs==="todos"||c.status===fs)
+    &&(!busca||(c.titulo+" "+c.solicitanteNome+" "+c.categoria).toLowerCase().includes(busca)))
+    .slice().sort((a,b)=>new Date(b.criadoEm)-new Date(a.criadoEm));
+  $("tabela").innerHTML=visiveis.length?visiveis.map(c=>
+    `<tr data-id="${c.id}" class="${c.id===chamadoSelecionado?"selecionado":""}"><td>#${c.id}</td><td>${escapar(c.titulo)}</td>
+     <td>${escapar(c.solicitanteNome)}</td><td>${escapar(c.categoria)}</td>
+     <td><span class="selo ${c.prioridade}">${c.prioridade}</span></td>
+     <td><span class="selo ${c.status}">${ROTULO_STATUS[c.status]}</span></td>
+     <td>${escapar(c.responsavel)}</td><td>${formatarData(c.criadoEm)}</td></tr>`).join("")
+    :`<tr><td class="vazio" colspan="8">Nenhum chamado com esses filtros.</td></tr>`;
+}
+function renderizarDetalhe(){
+  const u=usuarioAtual(),c=db.chamados.find(x=>x.id===chamadoSelecionado),box=$("detalhe");
+  if(!c||(u.papel!=="adm"&&c.solicitanteEmail!==u.email)){box.classList.add("oculto");return;}
+  box.classList.remove("oculto");
+  const gestao=u.papel==="adm"?`
+    <div class="duas-colunas">
+      <label>Status <select id="det-status">${STATUS.map(s=>`<option value="${s}" ${s===c.status?"selected":""}>${ROTULO_STATUS[s]}</option>`).join("")}</select></label>
+      <label>Prioridade <select id="det-prioridade">${PRIORIDADES.map(p=>`<option value="${p}" ${p===c.prioridade?"selected":""}>${p}</option>`).join("")}</select></label>
+    </div>
+    <label>Responsável <select id="det-responsavel">${RESPONSAVEIS.map(r=>`<option ${r===c.responsavel?"selected":""}>${r}</option>`).join("")}</select></label>
+    <button type="button" id="det-salvar">Salvar gestão</button>`:"";
+  box.innerHTML=`
+    <h2>#${c.id} — ${escapar(c.titulo)}</h2>
+    <p class="sub">${escapar(c.categoria)} · <span class="selo ${c.prioridade}">${c.prioridade}</span>
+      · <span class="selo ${c.status}">${ROTULO_STATUS[c.status]}</span>
+      · solicitante ${escapar(c.solicitanteNome)} (${escapar(c.solicitanteEmail)})
+      · responsável ${escapar(c.responsavel)} · aberto em ${formatarData(c.criadoEm)}
+      ${c.resolvidoEm?"· resolvido em "+formatarData(c.resolvidoEm)+" ("+c.horasResolucao+"h)":""}</p>
+    <p style="margin:12px 0">${escapar(c.descricao)}</p>
+    ${gestao}
+    <h2 style="margin-top:18px">Conversa</h2>
+    ${c.mensagens.map(m=>`<div class="mensagem"><div class="quem">${escapar(m.autor)} (${m.papel==="adm"?"ADM":"solicitante"}) · ${formatarData(m.em)}</div>${escapar(m.texto)}</div>`).join("")}
+    <label>Responder <textarea id="det-resposta" placeholder="Escreva sua resposta..."></textarea></label>
+    <div class="erro" id="det-erro"></div>
+    <div class="acoes">
+      <button type="button" id="det-responder">Enviar resposta</button>
+      ${c.status!=="cancelado"&&c.status!=="resolvido"?`<button type="button" class="perigo" id="det-cancelar">Cancelar chamado</button>`:""}
+    </div>`;
+  const salvar=$("det-salvar");
+  if(salvar)salvar.addEventListener("click",()=>{
+    try{gerenciarChamado(u,c.id,{status:$("det-status").value,prioridade:$("det-prioridade").value,responsavel:$("det-responsavel").value});renderizar();}
+    catch(e){$("det-erro").textContent=e.message;}
+  });
+  $("det-responder").addEventListener("click",()=>{
+    try{responderChamado(u,c.id,$("det-resposta").value);renderizar();}
+    catch(e){$("det-erro").textContent=e.message;}
+  });
+  const cancelar=$("det-cancelar");
+  if(cancelar)cancelar.addEventListener("click",()=>{try{cancelarChamado(u,c.id);renderizar();}catch(e){$("det-erro").textContent=e.message;}});
 }
 function preparar(canvas){const ctx=canvas.getContext("2d");canvas.width=canvas.clientWidth*2;canvas.height=440;ctx.scale(2,2);return ctx}
-function desenharBarras(){
-  const canvas=document.getElementById("grafico"),ctx=preparar(canvas),W=canvas.clientWidth,H=220;
-  const porDia=Array.from({length:14},(_,i)=>chamados.filter(c=>c.diasAtras===13-i).length);
-  const max=Math.max(...porDia),largura=(W-30)/14;
+function desenharBarras(lista){
+  const canvas=$("grafico");if(!canvas||!canvas.clientWidth)return;
+  const ctx=preparar(canvas),W=canvas.clientWidth,H=220;
+  const porDia=Array.from({length:14},(_,i)=>lista.filter(c=>diasAtras(c.criadoEm)===13-i).length);
+  const max=Math.max(...porDia,1),largura=(W-30)/14;
   porDia.forEach((v,i)=>{const h=(H-40)*v/max;ctx.fillStyle=i===13?"#3fb950":"#58a6ff";
-    ctx.beginPath();ctx.roundRect(15+i*largura+3,H-25-h,largura-6,h,4);ctx.fill();
+    ctx.beginPath();ctx.roundRect(15+i*largura+3,H-25-h,largura-6,Math.max(h,2),4);ctx.fill();
     ctx.fillStyle="#8b949e";ctx.font="11px system-ui";ctx.textAlign="center";
     ctx.fillText(v,15+i*largura+largura/2,H-30-h);ctx.fillText(i===13?"hoje":(13-i)+"d",15+i*largura+largura/2,H-8);});
 }
-function desenharRosca(){
-  const canvas=document.getElementById("categorias"),ctx=preparar(canvas),W=canvas.clientWidth;
-  const contagem=CATEGORIAS.map(cat=>chamados.filter(c=>c.categoria===cat).length);
-  const total=contagem.reduce((a,b)=>a+b,0);let angulo=-Math.PI/2;
-  contagem.forEach((v,i)=>{const fatia=v/total*Math.PI*2;ctx.fillStyle=CORES[i];ctx.beginPath();
+function desenharRosca(lista){
+  const canvas=$("categorias");if(!canvas||!canvas.clientWidth)return;
+  const ctx=preparar(canvas),W=canvas.clientWidth;
+  const contagem=CATEGORIAS.map(cat=>lista.filter(c=>c.categoria===cat).length);
+  const total=Math.max(contagem.reduce((a,b)=>a+b,0),1);let angulo=-Math.PI/2;
+  contagem.forEach((v,i)=>{if(!v)return;const fatia=v/total*Math.PI*2;ctx.fillStyle=CORES[i];ctx.beginPath();
     ctx.arc(W/2-40,105,80,angulo,angulo+fatia);ctx.arc(W/2-40,105,48,angulo+fatia,angulo,true);ctx.fill();angulo+=fatia;});
   ctx.font="12px system-ui";CATEGORIAS.forEach((cat,i)=>{ctx.fillStyle=CORES[i];
     ctx.fillRect(W-105,35+i*26,11,11);ctx.fillStyle="#e6edf3";
     ctx.fillText(`${cat} (${contagem[i]})`,W-88,45+i*26);});
 }
-function simular(){chamados.push(novoChamado(0));renderizar()}
-document.getElementById("filtro-prioridade").addEventListener("change",renderizar);
-renderizar();addEventListener("resize",renderizar);
-setInterval(()=>{if(Math.random()<.5)simular()},8000);
+function iniciar(){
+  carregarDb();
+  $("novo-categoria").innerHTML=CATEGORIAS.map(c=>`<option>${c}</option>`).join("");
+  document.querySelectorAll("[data-demo]").forEach(b=>b.addEventListener("click",()=>{
+    const d=DEMO[b.dataset.demo];modoCadastro=false;atualizarModoLogin();
+    $("login-email").value=d.email;$("login-senha").value=d.senha;$("login-erro").textContent="";
+  }));
+  $("btn-alternar-cadastro").addEventListener("click",()=>{modoCadastro=!modoCadastro;atualizarModoLogin();});
+  $("form-login").addEventListener("submit",ev=>{
+    ev.preventDefault();$("login-erro").textContent="";
+    if(modoCadastro){
+      const r=cadastrarSolicitante($("login-nome").value,$("login-email").value,$("login-senha").value);
+      if(r.erro){$("login-erro").textContent=r.erro;return;}
+    }else if(!autenticar($("login-email").value,$("login-senha").value)){
+      $("login-erro").textContent="E-mail ou senha incorretos.";return;
+    }
+    chamadoSelecionado=null;mostrarApp();trocarAba("dashboard");
+  });
+  $("btn-sair").addEventListener("click",()=>{sair();chamadoSelecionado=null;mostrarApp();});
+  document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>trocarAba(b.dataset.aba)));
+  $("form-novo").addEventListener("submit",ev=>{
+    ev.preventDefault();
+    try{
+      const c=abrirChamado(usuarioAtual(),{titulo:$("novo-titulo").value,categoria:$("novo-categoria").value,
+        prioridade:$("novo-prioridade").value,descricao:$("novo-descricao").value});
+      ev.target.reset();$("novo-ok").textContent="Chamado #"+c.id+" aberto! Acompanhe em “Chamados”.";
+      chamadoSelecionado=c.id;trocarAba("chamados");renderizar();
+    }catch(e){$("novo-ok").textContent=e.message;}
+  });
+  ["filtro-prioridade","filtro-status"].forEach(id=>$(id).addEventListener("change",renderizar));
+  $("filtro-busca").addEventListener("input",renderizar);
+  $("tabela").addEventListener("click",ev=>{
+    const tr=ev.target.closest("tr[data-id]");if(!tr)return;
+    chamadoSelecionado=Number(tr.dataset.id);renderizar();
+    $("detalhe").scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  $("btn-resetar").addEventListener("click",()=>{
+    db=dadosDemo();salvarDb();chamadoSelecionado=null;
+    try{localStorage.setItem(CHAVE_SESSAO,DEMO.admin.email)}catch(e){}
+    mostrarApp();
+  });
+  addEventListener("resize",()=>{if(usuarioAtual())renderizar();});
+  mostrarApp();
+}
+function atualizarModoLogin(){
+  $("campo-nome").classList.toggle("oculto",!modoCadastro);
+  $("login-titulo").textContent=modoCadastro?"Criar conta de solicitante":"Entrar";
+  $("login-enviar").textContent=modoCadastro?"Criar conta e entrar":"Entrar";
+  $("btn-alternar-cadastro").textContent=modoCadastro?"Voltar ao login":"Criar conta";
+  $("login-erro").textContent="";
+}
+if(typeof document!=="undefined"&&document.getElementById&&document.getElementById("form-login"))iniciar();
+if(typeof globalThis!=="undefined")globalThis.__dashboardSuporte={carregarDb,autenticar,cadastrarSolicitante,abrirChamado,
+  responderChamado,gerenciarChamado,cancelarChamado,chamadosVisiveis,estatisticas,dadosDemo,DEMO,
+  get db(){return db},set db(v){db=v}};
 </script>
 </body>
 </html>
